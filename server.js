@@ -271,7 +271,10 @@ async function replaceCollection(db, userId, type, items) {
 }
 
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(__dirname));
+// Serve only the public front-end folders. The rest of the project (server.js, package files,
+// node_modules, tests, dev files, dotfiles) is never served (plan finding M1).
+app.use('/src', express.static(path.join(__dirname, 'src')));
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 app.post('/api/auth/register', async (req, res) => {
   const { name, email, password } = req.body || {};
@@ -605,20 +608,50 @@ app.get('/register', (req, res) => {
   res.redirect('/src/html/register.html');
 });
 
-app.get(/.*/, (req, res) => {
+app.get(['/', '/index.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-getDb()
-  .then((db) => ensureDemoUser(db))
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-      console.log(`Local app: http://localhost:${PORT}`);
-      console.log(`MongoDB database: ${MONGODB_DB}`);
-    });
-  })
-  .catch((error) => {
+// Unknown page addresses still show the landing page. Unknown *file* addresses (with an extension,
+// or with a part starting with ".", such as /.env) get 404 instead of the landing page.
+app.get(/.*/, (req, res) => {
+  const looksLikeFile = path.extname(req.path) !== '' || req.path.split('/').some((part) => part.startsWith('.'));
+  if (looksLikeFile) {
+    return res.status(404).type('text').send('Not found');
+  }
+
+  return res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Connects to the database, then starts listening. Resolves with the HTTP server.
+// LISTEN_HOST (optional, plan finding L-NET): set it to 127.0.0.1 in a local .env so a dev server is
+// reachable from this computer only. When it is not set, the server listens on all network
+// interfaces exactly as before, which is what Render needs.
+function startServer({ port = PORT } = {}) {
+  const host = process.env.LISTEN_HOST || undefined;
+
+  return getDb()
+    .then((db) => ensureDemoUser(db))
+    .then(() => new Promise((resolve, reject) => {
+      const server = host ? app.listen(port, host) : app.listen(port);
+      server.once('error', reject);
+      server.once('listening', () => {
+        const actualPort = server.address().port;
+        console.log(`Server running on port ${actualPort}`);
+        console.log(`Local app: http://localhost:${actualPort}`);
+        console.log(`Listening on: ${host ? `${host} only` : 'all network interfaces'}`);
+        console.log(`MongoDB database: ${MONGODB_DB}`);
+        resolve(server);
+      });
+    }));
+}
+
+// Start only when run directly (`node server.js` / `npm start`), not when loaded by tests.
+if (require.main === module) {
+  startServer().catch((error) => {
     console.error('Failed to start server:', error);
     process.exit(1);
   });
+}
+
+module.exports = { app, getDb, startServer };
