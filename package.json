@@ -8,7 +8,9 @@
         "test": "vitest run",
         "test:tz": "node scripts/test-all-timezones.mjs",
         "start": "node server.js",
-        "dev": "node server.js"
+        "dev": "node server.js",
+        "lint:check": "node scripts/lint-check.mjs",
+        "audit:check": "node scripts/audit-check.mjs"
     },
     "author": "Your Name",
     "license": "MIT",

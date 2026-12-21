@@ -1,0 +1,25 @@
+{
+    "lint": {
+        "maxProblems": 106,
+        "note": "Decision P0-D5 (2026-12-21): CI fails only if `npm run lint` reports more problems than this. Lower the number when problems are fixed; never raise it."
+    },
+    "audit": {
+        "note": "CI fails if `npm audit --omit=dev` finds a production advisory that is not listed here. Each listed advisory names the task that will fix it. Remove entries when they are fixed.",
+        "knownProductionAdvisories": {
+            "GHSA-77w5-j825-v4qm": "mongodb <6.22.0 (high) - task SEC-01: update the driver to 6.22",
+            "GHSA-qmhq-mh7j-xr7c": "mongodb <7.8.0 (critical) - task SEC-02: driver v7",
+            "GHSA-c5cf-gf4q-92vj": "mongodb <7.9.0 (moderate, OIDC not used) - task SEC-02: driver v7",
+            "GHSA-jqcg-44mw-7w3h": "proxy-addr <2.0.8 (critical) - task SEC-03 (proposed): update Express sub-dependencies",
+            "GHSA-27r3-jxmh-p828": "body-parser <2.4.0 (high) - task SEC-03 (proposed)",
+            "GHSA-wqch-xfxh-vrr4": "body-parser <2.2.1 (moderate) - task SEC-03 (proposed)",
+            "GHSA-v422-hmwv-36x6": "body-parser <2.3.0 (low) - task SEC-03 (proposed)",
+            "GHSA-j3q9-mxjg-w52f": "path-to-regexp <8.4.0 (high) - task SEC-03 (proposed)",
+            "GHSA-27v5-c462-wpq7": "path-to-regexp <8.4.0 (moderate) - task SEC-03 (proposed)",
+            "GHSA-6rw7-vpxm-498p": "qs <6.14.1 (moderate) - task SEC-03 (proposed)",
+            "GHSA-w7fw-mjwx-w883": "qs <=6.14.1 (low) - task SEC-03 (proposed)",
+            "GHSA-q8mj-m7cp-5q26": "qs <=6.15.1 (moderate) - task SEC-03 (proposed)",
+            "GHSA-4mjr-xmp4-gh2g": "qs <6.16.0 (moderate) - task SEC-03 (proposed)",
+            "GHSA-6pq8-jhm2-2vcw": "qs <=6.16.0 (moderate) - task SEC-03 (proposed)"
+        }
+    }
+}

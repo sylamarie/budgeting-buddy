@@ -1,0 +1,86 @@
+# Automatic checks (Phase 0 Step 7): tests in 3 time zones, lint limit, dependency audit.
+# Runs on every pull request, on every push to main, and on demand (Actions tab -> CI -> Run workflow).
+# It uses no secrets and never connects to a real database: tests use a temporary in-memory MongoDB.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only access to the repository; the workflow cannot change code, releases or settings.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, still-running check.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }}, UTC + Los Angeles + Manila)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Node 24 = local development (P0-D4). Node 22 = oldest version the test tools support.
+        # Add Render's Node version here once it is verified.
+        node: ['22', '24']
+    env:
+      # Where the test MongoDB program is stored, so it can be cached between runs (it is large).
+      MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Cache the test MongoDB program
+        uses: actions/cache@v6
+        with:
+          path: /home/runner/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install exactly the locked dependencies
+        run: npm ci
+      - name: Run all tests in three time zones
+        run: npm run test:tz
+
+  lint:
+    name: Lint (fails only above the agreed limit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install exactly the locked dependencies
+        run: npm ci
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'   # the lint job needs no test database
+      - name: Check the lint problem count
+        run: npm run lint:check
+
+  audit:
+    name: Dependency audit (fails only on new production advisories)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Check for new production advisories
+        run: npm run audit:check
+      - name: Show all advisories, including development tools (information only)
+        run: npm audit || true
