@@ -45,6 +45,11 @@ describe('P0-D2: development files are kept apart from the app', () => {
     expect(problems).toEqual([]);
   });
 
+  it.each(['src/css/styles.css', 'src/js/chart.js', 'src/js/currency.js', 'src/js/main.js', 'src/js/utils.js', 'src/html/index.html'])(
+    'P0-unused-file-removed: %s (no page or script loaded it)', (file) => {
+      expect(has(file), `${file} is still in the project`).toBe(false);
+    });
+
   it('OK: coverage reports are ignored by Git', () => {
     const ignored = execFileSync('git', ['check-ignore', '--no-index', 'coverage/index.html'], { cwd: ROOT, encoding: 'utf8' }).trim();
     expect(ignored).toBe('coverage/index.html');
