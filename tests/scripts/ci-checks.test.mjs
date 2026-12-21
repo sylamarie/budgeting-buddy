@@ -70,7 +70,7 @@ describe('dependency audit check', () => {
 
   it('OK: every known production advisory names the task that will fix it', () => {
     const entries = Object.entries(baseline.audit.knownProductionAdvisories);
-    expect(entries.length).toBe(3);   // 14 until SEC-03 fixed the 11 Express sub-dependency advisories
+    expect(entries.length).toBe(2);   // 14 → 3 (SEC-03, Express sub-dependencies) → 2 (SEC-01, mongodb 6.22)
     for (const [id, reason] of entries) {
       expect(id).toMatch(/^GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/);
       expect(reason).toMatch(/SEC-0\d/);

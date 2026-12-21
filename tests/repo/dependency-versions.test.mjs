@@ -1,5 +1,6 @@
-// Security regression test for task SEC-03: the production copies of Express's sub-dependencies
-// are at least the versions that fix their known advisories. Reads package-lock.json (what
+// Security regression tests for tasks SEC-03 (Express's sub-dependencies) and SEC-01 (MongoDB
+// driver): the production copies are at least the versions that fix their known advisories.
+// Reads package-lock.json (what
 // `npm ci` installs locally, in CI and on the server).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -33,6 +34,30 @@ describe('SEC-03: Express sub-dependencies are patched', () => {
     expect(old, `${name} must be >= ${minimum} (fixes ${advisories})`).toEqual([]);
   });
 
+});
+
+// SEC-01: the MongoDB driver used by server.js fixes GHSA-77w5-j825-v4qm (high). Stays on major 6;
+// moving to major 7 (critical GHSA-qmhq-mh7j-xr7c) is task SEC-02 and will update this test on purpose.
+const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+
+describe('SEC-01: MongoDB driver is patched', () => {
+  it('SEC-01-mongodb-driver-patched: every production copy of mongodb is >= 6.22.0', () => {
+    const copies = productionCopies('mongodb');
+    expect(copies.length, 'mongodb not found in package-lock.json').toBeGreaterThan(0);
+    const old = copies.filter((c) => !atLeast(c.version, '6.22.0'));
+    expect(old, 'mongodb must be >= 6.22.0 (fixes GHSA-77w5-j825-v4qm)').toEqual([]);
+  });
+
+  it('SEC-01-mongodb-driver-patched: package.json asks for ^6.22.0, so a fresh install cannot fall back', () => {
+    expect(pkg.dependencies.mongodb).toBe('^6.22.0');
+  });
+
+  it('OK (scope): the production driver stays on major version 6 until SEC-02', () => {
+    productionCopies('mongodb').forEach((c) => expect(c.version.split('.')[0]).toBe('6'));
+  });
+});
+
+describe('version comparison helper', () => {
   it('OK: the version comparison works', () => {
     expect(atLeast('2.0.8', '2.0.8')).toBe(true);
     expect(atLeast('2.0.10', '2.0.8')).toBe(true);
