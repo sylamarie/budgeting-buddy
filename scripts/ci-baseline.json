@@ -6,7 +6,6 @@
     "audit": {
         "note": "CI fails if `npm audit --omit=dev` finds a production advisory that is not listed here. Each listed advisory names the task that will fix it. Remove entries when they are fixed.",
         "knownProductionAdvisories": {
-            "GHSA-77w5-j825-v4qm": "mongodb <6.22.0 (high) - task SEC-01: update the driver to 6.22",
             "GHSA-qmhq-mh7j-xr7c": "mongodb <7.8.0 (critical) - task SEC-02: driver v7",
             "GHSA-c5cf-gf4q-92vj": "mongodb <7.9.0 (moderate, OIDC not used) - task SEC-02: driver v7"
         }
