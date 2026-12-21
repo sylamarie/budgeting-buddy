@@ -2,7 +2,7 @@
     "users": [
       {
         "email": "test@example.com",
-        "password": "password123",
+        "password": "SYNTHETIC-FIXTURE-not-a-real-password",
         "name": "Test User"
       }
     ],

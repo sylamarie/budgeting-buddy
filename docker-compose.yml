@@ -1,0 +1,27 @@
+# Local development database for Budgeting Buddy.
+# - MongoDB runs as a single-node replica set ("rs0") so transactions work (needed from Phase 2).
+# - The port is published on 127.0.0.1 only: reachable from this computer, not from the network.
+# - Local data only. Never point this at, or copy data from, production.
+#
+# Start:  docker compose up -d      Stop:  docker compose down
+# Wipe local data (asks nothing, deletes the volume):  docker compose down -v
+name: budgeting-buddy-local
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - bb-mongo-data:/data/db
+    healthcheck:
+      # Initiates the replica set on first start; afterwards just reports its status.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok }"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  bb-mongo-data:
