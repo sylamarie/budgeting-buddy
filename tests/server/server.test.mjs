@@ -40,7 +40,9 @@ const MUST_NOT_BE_SERVED = [
   '/test-login.html', '/test-navbar.html', '/test-server-paths.html',
   '/node_modules/express/package.json', '/docker-compose.yml', '/vitest.config.mjs',
   '/scripts/test-all-timezones.mjs', '/tests/setup/isolation.mjs',
-  '/.env', '/.env.example', '/.git/config', '/.gitignore', '/.eslintrc.json'
+  '/.env', '/.env.example', '/.git/config', '/.gitignore', '/.eslintrc.json',
+  // New home of the development files (Step 6): still never served.
+  '/dev/test-login.html', '/dev/login-payload.json', '/dev/mock-date.json'
 ];
 
 describe('M1: private project files are not served', () => {
@@ -49,6 +51,13 @@ describe('M1: private project files are not served', () => {
     expect(res.status).toBe(404);
     expect(res.text).not.toBe(LANDING_PAGE);
   });
+
+  it.each(['/src/%2e%2e/server.js', '/src/%2e%2e/dev/login-payload.json', '/assets/%2e%2e/package.json'])(
+    'M1-static-blocks-path-traversal %s (not served)', async (path) => {
+      const res = await request(server.app).get(path);
+      expect([400, 403, 404]).toContain(res.status);
+      expect(res.text).not.toMatch(/require\(|"password"|"dependencies"/);
+    });
 });
 
 // ---------------------------------------------------------------- pages and every file they load
